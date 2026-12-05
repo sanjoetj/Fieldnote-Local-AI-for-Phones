@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "Fieldnote"
+description = "A private-first personal agent for iPhone: chat, editable memory, notes, reminders, and calendar reading, with local inference by default and an explicit cloud handoff only when needed."
+version = "1.0.0"
+id = "artifacts/fieldnote"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 24899
+
+[services.development]
+run = "pnpm --filter @workspace/fieldnote run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fieldnote", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/fieldnote", "run", "serve" ]
+
+[services.env]
+PORT = "24899"
+BASE_PATH = "/"

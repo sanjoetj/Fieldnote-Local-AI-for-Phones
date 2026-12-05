@@ -1,0 +1,395 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: sandbox
+    description: Isolated computer sessions
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /sandbox/execute:
+    post:
+      operationId: executeSandboxTask
+      tags: [sandbox]
+      summary: Execute a task in a temporary isolated sandbox
+      parameters:
+        - name: X-E2B-API-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SandboxTaskInput"
+      responses:
+        "200":
+          description: Sandbox task result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SandboxTaskResult"
+        "400":
+          description: Invalid request
+        "401":
+          description: E2B rejected the supplied API key
+        "429":
+          description: Sandbox request limit reached
+        "502":
+          description: Sandbox provider failed
+  /desktop/start:
+    post:
+      operationId: startDesktopSession
+      tags: [sandbox]
+      summary: Start a temporary desktop session for an approved workflow
+      parameters:
+        - name: X-E2B-API-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopSessionInput"
+      responses:
+        "200":
+          description: Temporary desktop session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopSession"
+        "400":
+          description: Invalid request
+        "401":
+          description: E2B rejected the supplied API key
+        "429":
+          description: Desktop session limit reached
+        "502":
+          description: Desktop provider failed
+  /desktop/action:
+    post:
+      operationId: performDesktopAction
+      tags: [sandbox]
+      summary: Perform one bounded GUI action in a temporary desktop session
+      parameters:
+        - name: X-E2B-API-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopActionInput"
+      responses:
+        "200":
+          description: Desktop action result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopActionResult"
+        "400":
+          description: Invalid request
+        "401":
+          description: E2B rejected the supplied API key
+        "404":
+          description: Desktop session expired or was not found
+        "429":
+          description: Desktop action limit reached
+        "502":
+          description: Desktop provider failed
+  /desktop/normalize-image:
+    post:
+      operationId: normalizeDesktopImage
+      tags: [sandbox]
+      summary: Convert an approved workflow reference image to a local vision frame
+      parameters:
+        - name: X-E2B-API-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopVisionImageInput"
+      responses:
+        "200":
+          description: Resized RGB image data for on-device inference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopVisionFrame"
+        "400":
+          description: Invalid or unsupported image
+        "401":
+          description: E2B rejected the supplied API key
+        "502":
+          description: Image could not be decoded
+  /desktop/stop:
+    post:
+      operationId: stopDesktopSession
+      tags: [sandbox]
+      summary: Stop and destroy a temporary desktop session
+      parameters:
+        - name: X-E2B-API-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesktopSessionStopInput"
+      responses:
+        "200":
+          description: Desktop session destroyed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesktopSessionStopResult"
+        "400":
+          description: Invalid request
+        "404":
+          description: Desktop session expired or was not found
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    SandboxTaskInput:
+      type: object
+      additionalProperties: false
+      properties:
+        command:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        files:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 240
+      required:
+        - command
+    SandboxTaskFile:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+        truncated:
+          type: boolean
+      required:
+        - path
+        - content
+        - truncated
+    SandboxTaskResult:
+      type: object
+      additionalProperties: false
+      properties:
+        exitCode:
+          type: ["integer", "null"]
+        stdout:
+          type: string
+        stderr:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/SandboxTaskFile"
+      required:
+        - exitCode
+        - stdout
+        - stderr
+        - files
+    DesktopSessionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        application:
+          type: string
+          enum: [browser, desktop]
+        startUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+        includeVision:
+          type: boolean
+          default: false
+      required:
+        - application
+    DesktopSession:
+      type: object
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+        screenshot:
+          type: string
+          description: PNG screenshot encoded as base64.
+        width:
+          type: integer
+        height:
+          type: integer
+        visionFrame:
+          $ref: "#/components/schemas/DesktopVisionFrame"
+      required:
+        - sessionId
+        - screenshot
+        - width
+        - height
+    DesktopActionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+          minLength: 20
+          maxLength: 100
+        action:
+          type: string
+          enum: [click, double_click, right_click, type_text, press, scroll, open_url, wait, screenshot]
+        x:
+          type: integer
+          minimum: 0
+          maximum: 3000
+        y:
+          type: integer
+          minimum: 0
+          maximum: 3000
+        text:
+          type: string
+          maxLength: 5000
+        key:
+          type: string
+          maxLength: 120
+        direction:
+          type: string
+          enum: [up, down]
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 10
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        includeVision:
+          type: boolean
+          default: false
+        capture:
+          type: boolean
+          default: true
+      required:
+        - sessionId
+        - action
+    DesktopActionResult:
+      type: object
+      additionalProperties: false
+      properties:
+        screenshot:
+          type: ["string", "null"]
+          description: PNG screenshot encoded as base64, or null when explicitly withheld.
+        width:
+          type: integer
+        height:
+          type: integer
+        visionFrame:
+          $ref: "#/components/schemas/DesktopVisionFrame"
+      required:
+        - screenshot
+        - width
+        - height
+    DesktopVisionImageInput:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          type: string
+          minLength: 1
+          maxLength: 1600000
+          description: Base64-encoded selected reference image; processed in memory and not retained.
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+      required:
+        - data
+        - mimeType
+    DesktopVisionFrame:
+      type: object
+      additionalProperties: false
+      properties:
+        rgbBase64:
+          type: string
+          description: Base64-encoded 512 by 512 RGB pixels for on-device inference.
+        width:
+          type: integer
+          enum: [512]
+        height:
+          type: integer
+          enum: [512]
+        format:
+          type: string
+          enum: [rgb]
+      required:
+        - rgbBase64
+        - width
+        - height
+        - format
+    DesktopSessionStopInput:
+      type: object
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+          minLength: 20
+          maxLength: 100
+      required:
+        - sessionId
+    DesktopSessionStopResult:
+      type: object
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+      required:
+        - ok
+

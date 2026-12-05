@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Fieldnote",
+    "slug": "fieldnote",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/fieldnote-icon.png",
+    "scheme": "fieldnote",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "deploymentTarget": "17.0",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCalendarsFullAccessUsageDescription": "Fieldnote reads upcoming events only when you enable Calendar in Tools.",
+        "NSCalendarsUsageDescription": "Fieldnote reads upcoming events only when you enable Calendar in Tools."
+      }
+    },
+    "android": {
+      "permissions": ["READ_CALENDAR"]
+    },
+    "web": {
+      "favicon": "./assets/images/fieldnote-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow Fieldnote to authenticate before using saved app accounts."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "newArchEnabled": true,
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
